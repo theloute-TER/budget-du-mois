@@ -1,0 +1,1 @@
+{"name":"Budget du mois","short_name":"Budget","lang":"fr","start_url":"./#mois","scope":"./","display":"standalone","background_color":"#06222e","theme_color":"#06222e","icons":[{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"},{"src":"icon.svg","sizes":"any","type":"image/svg+xml"}]}

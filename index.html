@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Budget</title>
+<meta name="theme-color" content="#06222e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Budget">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme et net, un carnet de comptes de poche, chiffres d'abord
+   IDEA: le relevé de compte du mois, qui se remplit au fil des jours
+   PICTURE: le grand chiffre "reste ce mois" + la jauge des enveloppes
+   COLOUR and TYPE: glace #dff1f7, encre #06222e, rose #ff2e7e ; Space Grotesk + Inter
+   LAYOUT: une colonne mobile, barre d'onglets en bas, bouton + toujours à portée */
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0d3242);--ink:light-dark(#06222e,#e8f6fb);--mut:light-dark(#4d6a76,#8fb3c1);--line:light-dark(#c4e1eb,#1a4a5c);--pink:#ff2e7e;--ok:light-dark(#0b7a5a,#4fd1a5);--warn:light-dark(#b45309,#f6b35c);--deep:#06222e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:700;letter-spacing:-.01em}
+h1{font-size:22px;margin:0}h2{font-size:18px;margin:24px 0 10px}h3{font-size:15px;margin:0}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+header{position:sticky;top:0;z-index:5;background:var(--deep);color:#e8f6fb;padding:calc(env(safe-area-inset-top) + 12px) 18px 12px;display:flex;align-items:center;gap:10px}
+header .mon{margin-left:auto;display:flex;align-items:center;gap:4px}
+header button{background:transparent;color:inherit;border:0;font:inherit;min-width:40px;min-height:40px;border-radius:10px;cursor:pointer}
+header button:focus-visible{outline:2px solid var(--pink)}
+main{max-width:640px;margin:0 auto;padding:0 16px calc(110px + env(safe-area-inset-bottom))}
+.hero{background:var(--deep);color:#e8f6fb;margin:0 -16px;padding:8px 18px 26px;border-radius:0 0 24px 24px}
+.hero .big{font-size:clamp(44px,13vw,64px);line-height:1.05;margin:4px 0}
+.hero .lab{color:#8fb3c1;font-size:14px}
+.hero .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px}
+.hero .row div{background:#0d3242;border-radius:12px;padding:8px 10px}
+.hero .row b{display:block;font-family:"Space Grotesk";font-size:17px}
+.hero .row span{font-size:12px;color:#8fb3c1}
+.neg{color:var(--pink)!important}
+.gauge{height:12px;border-radius:6px;background:#1a4a5c;overflow:hidden;margin-top:14px;position:relative}
+.gauge i{display:block;height:100%;background:#4fd1a5;border-radius:6px;transition:width .5s}
+.gauge i.over{background:var(--pink)}
+.gauge u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#e8f6fb}
+.card{background:var(--card);border-radius:16px;padding:14px 16px;margin:12px 0;box-shadow:0 1px 0 var(--line)}
+.env{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.env:last-child{border-bottom:0}
+.env .bar{grid-column:1/-1;height:7px;background:var(--line);border-radius:4px;overflow:hidden}
+.env .bar i{display:block;height:100%;background:var(--ok)}
+.env .bar i.w{background:var(--warn)}.env .bar i.o{background:var(--pink)}
+.env small{color:var(--mut)}
+.tx{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tx:last-child{border-bottom:0}
+.tx .t{flex:1}.tx small{color:var(--mut);display:block;font-size:13px}
+.tx button{border:0;background:transparent;color:var(--mut);font-size:20px;min-width:44px;min-height:44px;cursor:pointer;border-radius:10px}
+.chk{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.chk input{width:22px;height:22px;accent-color:var(--ok)}
+.chk span{flex:1}
+.muted{color:var(--mut);font-size:14px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:transparent;color:var(--mut);font:500 12px Inter;padding:8px 0 10px;min-height:56px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=page]{color:var(--ink)}
+nav .add{position:relative}
+nav .add span{width:56px;height:56px;margin-top:-22px;border-radius:50%;background:var(--pink);color:#fff;display:grid;place-items:center;font-size:32px;box-shadow:0 6px 16px #ff2e7e66}
+.seg{display:flex;background:var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;color:var(--ink);font:600 14px Inter;min-height:40px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0002}
+.btn{border:0;border-radius:12px;background:var(--deep);color:#e8f6fb;font:600 15px Inter;min-height:46px;padding:0 16px;cursor:pointer}
+.btn.pk{background:var(--pink);color:#fff}.btn.gh{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,.seg button:focus-visible,nav button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.r,th.r{text-align:right}
+.kpi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--card);border-radius:14px;padding:12px}
+.kpi b{display:block;font-family:"Space Grotesk";font-size:22px}
+.kpi span{font-size:13px;color:var(--mut)}
+.fig{position:relative;height:220px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.hb{display:grid;grid-template-columns:8.5em minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+.hb .tr{height:14px;background:var(--line);border-radius:4px;overflow:hidden;position:relative}
+.hb .tr i{display:block;height:100%;background:var(--ink);opacity:.8}
+.hb .tr u{position:absolute;top:0;bottom:0;width:2px;background:var(--pink)}
+.bl{display:grid;grid-template-columns:minmax(0,1fr) 6.5em;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.bl input{width:100%;font:16px Inter;text-align:right;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.bl small{color:var(--mut);display:block;font-size:12px}
+.bl .why{grid-column:1/-1;font-size:13px;background:light-dark(#ffe0ec,#4a1630);border-radius:8px;padding:6px 8px}
+.tag{font-size:11px;padding:1px 6px;border-radius:6px;background:var(--line);color:var(--mut);white-space:nowrap}
+details summary{cursor:pointer;padding:6px 0;font-weight:600}
+dialog{border:0;border-radius:22px 22px 0 0;padding:0;width:100%;max-width:640px;margin:auto auto 0;background:var(--card);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:#06222e99}
+.sheet{padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:grid;gap:12px}
+.amt{font:700 44px "Space Grotesk";width:100%;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);text-align:center;padding:4px}
+.amt:focus{outline:0;border-color:var(--pink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;max-height:190px;overflow:auto}
+.chips button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:8px 12px;font:500 14px Inter;min-height:40px;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--deep);color:#e8f6fb;border-color:var(--deep)}
+.chips .pv{border-style:dashed}
+.in{font:16px Inter;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);width:100%}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);color:#e8f6fb;padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:9;font-size:14px}
+.toast button{background:transparent;border:0;color:var(--pink);font:600 14px Inter;min-height:36px;cursor:pointer}
+.empty{text-align:center;color:var(--mut);padding:20px 8px}
+.note{font-size:13px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1 id="ttl">Budget</h1><div class="mon"><button id="prev" aria-label="Mois précédent">‹</button><span id="mlab" class="num"></span><button id="next" aria-label="Mois suivant">›</button></div></header>
+<main id="view"></main>
+<nav id="nav">
+ <button data-v="mois" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Mois</button>
+ <button data-v="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+ <button class="add" id="addb" aria-label="Ajouter une dépense"><span>+</span></button>
+ <button data-v="bilan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M9 12h8M9 16h8M9 8h4"/></svg>Bilan</button>
+ <button data-v="budget"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1.4 6-1.4 6 .5s-6 1.6-6 4 6 1.6 6 0"/></svg>Budget</button>
+</nav>
+<dialog id="dlg"><form class="sheet" id="frm" method="dialog">
+ <div class="seg" id="tsel"><button type="button" data-t="dep" aria-pressed="true">Dépense</button><button type="button" data-t="rev" aria-pressed="false">Revenu en plus</button></div>
+ <input class="amt" id="amt" inputmode="decimal" placeholder="0.00" autocomplete="off" aria-label="Montant en CHF">
+ <div id="catw"><div class="note" style="margin-bottom:6px">Catégorie (pointillés = payé avec une provision, ne compte pas dans le mois)</div><div class="chips" id="chips"></div></div>
+ <input class="in" id="lbl" placeholder="Libellé (ex. Migros, pharmacie…)" autocomplete="off">
+ <input class="in" id="dt" type="date">
+ <div style="display:flex;gap:10px"><button type="button" class="btn gh" id="cancel" style="flex:1">Annuler</button><button type="submit" class="btn pk" id="save" style="flex:2">Enregistrer</button></div>
+</form></dialog>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

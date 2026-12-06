@@ -1,0 +1,2 @@
+const DEFAULT_LINES=[];
+const DEFAULT_INCOMES=[];
