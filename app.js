@@ -61,8 +61,6 @@ function vMois() {
   const envRows = c.envLines.map(l => envRow(l.id, l.name, c.per[l.id] || 0, l.v)).join('')
     + (c.per.autre ? envRow('autre', 'Autre / imprévu', c.per.autre, 0) : '');
   const exp = [...c.m.exp, ...c.m.inc.map(i => ({...i, rev: 1}))].sort((a, b) => b.d.localeCompare(a.d) || b.id.localeCompare(a.id));
-  const fixes = c.L.filter(l => l.k === 'fixe' || l.k === 'ep');
-  const nPaid = fixes.filter(l => c.m.paid[l.id]).length;
   return `<section class="hero">
     <div class="lab">Reste à dépenser ce mois${c.closed ? ' (mois clos)' : ''}</div>
     <div class="big num ${c.reste < 0 ? 'neg' : ''}">${chf(c.reste)}</div>
@@ -74,10 +72,12 @@ function vMois() {
   <div class="card"><h3>Enveloppes du mois</h3>${envRows || '<div class="empty">Aucune enveloppe dans le budget.</div>'}</div>
   <div class="card"><h3>Dépenses du mois</h3>${exp.length ? exp.map(txRow).join('') : '<div class="empty">Rien de saisi pour l’instant. Touche + pour ajouter une dépense.</div>'}</div>
   ${c.provExp.length ? `<div class="card"><h3>Payé avec les provisions</h3><p class="note">Ces montants sortent de l’argent mis de côté, ils ne réduisent pas le reste du mois.</p>${c.provExp.map(txRow).join('')}</div>` : ''}
-  <div class="card"><details><summary>Prélèvements et épargne : ${nPaid}/${fixes.length} passés</summary>
-    ${fixes.map(l => `<label class="chk"><input type="checkbox" data-paid="${esc(l.id)}" ${c.m.paid[l.id] ? 'checked' : ''}><span>${esc(l.name)}</span><span class="num">${chf(l.v)}</span></label>`).join('')}
-    <p class="note">Provisions à mettre de côté ce mois : <b class="num">${chf(c.prov)}</b> (frais annuels lissés : RC, service voiture, dentiste, vacances…).</p>
-  </details></div>`;
+  <div class="card"><h3>Frais fixes déduits ce mois</h3>
+    <div class="tx"><div class="t">Frais fixes<small>loyer, garde, assurances, impôts…</small></div><span class="num">${chf(c.fixe)}</span></div>
+    <div class="tx"><div class="t">Épargne<small>3e pilier et comptes épargne</small></div><span class="num">${chf(c.ep)}</span></div>
+    <div class="tx"><div class="t">Provisions<small>frais annuels lissés : RC, service voiture, dentiste…</small></div><span class="num">${chf(c.prov)}</span></div>
+    <div class="tx"><div class="t"><b>Total</b></div><b class="num">${chf(c.committed)}</b></div>
+  </div>`;
 }
 function envRow(id, name, s, b) {
   const p = b ? s / b : (s ? 1.2 : 0);
