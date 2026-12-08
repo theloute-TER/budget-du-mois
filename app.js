@@ -71,7 +71,7 @@ function vMois() {
   </section>
   <div class="card"><h3>Enveloppes du mois</h3>${envRows || '<div class="empty">Aucune enveloppe dans le budget.</div>'}</div>
   <div class="card"><h3>Dépenses du mois</h3>${exp.length ? exp.map(txRow).join('') : '<div class="empty">Rien de saisi pour l’instant. Touche + pour ajouter une dépense.</div>'}</div>
-  ${c.provExp.length ? `<div class="card"><h3>Payé avec les provisions</h3><p class="note">Ces montants sortent de l’argent mis de côté, ils ne réduisent pas le reste du mois.</p>${c.provExp.map(txRow).join('')}</div>` : ''}
+  ${c.provExp.length ? `<div class="card"><h3>Déjà couvert (provision ou compte commun)</h3><p class="note">Ces montants sont couverts par une provision ou un virement déjà compté : ils ne réduisent pas le reste du mois.</p>${c.provExp.map(txRow).join('')}</div>` : ''}
   <div class="card"><h3>Frais fixes déduits ce mois</h3>
     <div class="tx"><div class="t">Frais fixes<small>loyer, garde, assurances, impôts…</small></div><span class="num">${chf(c.fixe)}</span></div>
     <div class="tx"><div class="t">Épargne<small>3e pilier et comptes épargne</small></div><span class="num">${chf(c.ep)}</span></div>
@@ -159,7 +159,7 @@ function vBilan() {
   ${under.length ? `<div class="card"><h3>${c.closed ? 'Économisé' : 'Encore disponible'}</h3>${under.slice(0, 6).map(r => `<div class="tx"><div class="t">${esc(r.n)}<small>${chf(r.s)} sur ${chf(r.b)}</small></div><span class="num" style="color:var(--ok)">${chf(r.b - r.s)}</span></div>`).join('')}</div>` : ''}
   <div class="card"><h3>Enveloppes en détail</h3><table class="stack"><thead><tr><th>Enveloppe</th><th class="r">Prévu</th><th class="r">Réel</th><th class="r">Écart</th></tr></thead><tbody>
     ${env.map(r => `<tr><td>${esc(r.n)}</td><td class="r num">${chf(r.b)}</td><td class="r num">${chf(r.s)}</td><td class="r num ${r.s > r.b ? 'neg' : ''}">${chf(r.b - r.s)}</td></tr>`).join('')}</tbody></table></div>
-  ${c.provExp.length ? `<div class="card"><h3>Payé avec les provisions</h3>${c.provExp.map(txRow).join('')}<p class="note">Total : ${chf(c.provExp.reduce((s, e) => s + e.a, 0))}. Provisions mises de côté ce mois : ${chf(c.prov)}.</p></div>` : ''}
+  ${c.provExp.length ? `<div class="card"><h3>Déjà couvert (provision ou compte commun)</h3>${c.provExp.map(txRow).join('')}<p class="note">Total : ${chf(c.provExp.reduce((s, e) => s + e.a, 0))}. Provisions mises de côté ce mois : ${chf(c.prov)}.</p></div>` : ''}
   ${prev ? `<div class="card"><h3>Par rapport à ${mName(shiftK(K, -1))}</h3><table><tbody>
       <tr><td>Solde</td><td class="r num">${chf(prev.reste)}</td><td class="r num">${chf(c.reste)}</td><td class="r num ${c.reste < prev.reste ? 'neg' : ''}">${c.reste >= prev.reste ? '+' : ''}${chf(c.reste - prev.reste)}</td></tr>
       <tr><td>Dépenses variables</td><td class="r num">${chf(prev.spent)}</td><td class="r num">${chf(c.spent)}</td><td class="r num ${c.spent > prev.spent ? 'neg' : ''}">${c.spent >= prev.spent ? '+' : ''}${chf(c.spent - prev.spent)}</td></tr></tbody></table></div>` : ''}
@@ -184,7 +184,7 @@ function vBudget() {
   const a = totals('actuel'), o = totals('opt');
   const cats = [...new Set([...S.lines.map(l => l.cat), 'Foyer', 'Voiture', 'Enfants', 'Santé', 'Mobilité', 'Loisirs', 'Épargne', 'Autres'])];
   const opt = S.ver === 'opt';
-  const row = (l, isInc) => `<div class="bl"><div>${esc(l.name)} ${isInc ? '' : `<span class="tag">${KL[l.k]}</span>`}${!isInc && l.k === 't13' ? '<small>montant annuel</small>' : ''}${opt && l.opt != null ? `<small>actuel : ${chf(l.m)}</small>` : ''}</div>
+  const row = (l, isInc) => `<div class="bl"><div>${esc(l.name)} ${isInc ? '' : `<select class="tag" data-kind="${esc(l.id)}" aria-label="Type de poste">${Object.entries(KL).map(([k, v]) => `<option value="${k}"${k === l.k ? ' selected' : ''}>${v}</option>`).join('')}</select>`}${!isInc && l.k === 't13' ? '<small>montant annuel</small>' : ''}${opt && l.opt != null ? `<small>actuel : ${chf(l.m)}</small>` : ''}</div>
     <div style="display:flex;gap:4px;align-items:center"><input inputmode="decimal" data-edit="${esc(l.id)}" data-inc="${isInc ? 1 : ''}" value="${eff(l).toFixed(2)}" aria-label="${esc(l.name)}">${String(l.id).startsWith('c') ? `<button class="btn gh" style="min-height:40px;padding:0 10px" data-rm="${esc(l.id)}" aria-label="Supprimer le poste">×</button>` : ''}</div>
     ${opt && l.why ? `<div class="why">${esc(l.why)}</div>` : ''}</div>`;
   return `<h2>Budget mensuel</h2>
@@ -292,6 +292,12 @@ $('#view').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.
 $('#view').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.paid) { const m = getM(K, true); m.paid[t.dataset.paid] = t.checked; save(); render(); return; }
+  if (t.dataset.kind) {
+    const o = S.lines.find(x => x.id === t.dataset.kind); o.k = t.value;
+    const now = today().slice(0, 7);
+    for (const [k, m] of Object.entries(S.months)) if (k >= now) m.snap.lines.forEach(l => { if (l.id === o.id) l.k = o.k; });
+    save(); render(); toast(o.name + ' : ' + KL[o.k]); return;
+  }
   if (t.dataset.edit) {
     const v = parseFloat(t.value.replace(/[’' ]/g, '').replace(',', '.')); if (!(v >= 0)) { render(); return; }
     const o = (t.dataset.inc ? S.incomes : S.lines).find(x => x.id === t.dataset.edit);
